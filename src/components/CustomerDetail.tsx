@@ -159,10 +159,14 @@ export function CustomerDetail({
                     <p className="text-sm font-medium text-gray-900">
                       {t.type === 'udhar' ? 'Udhar' : 'Payment'} · {formatRupees(Number(t.amount))}
                     </p>
-                    <p className="text-xs text-gray-500 truncate">
+                    <p className="text-xs text-gray-500">
                       {formatDate(t.created_at)} · {formatTime(t.created_at)}
-                      {t.note ? ` · ${t.note}` : ''}
                     </p>
+                    {t.note ? (
+                      <p className="mt-1 text-sm text-gray-800 whitespace-pre-line leading-relaxed">
+                        {t.note}
+                      </p>
+                    ) : null}
                   </div>
                   <button
                     type="button"

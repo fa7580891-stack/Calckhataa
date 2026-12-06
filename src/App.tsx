@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
-import { BookOpenText, Wallet, TrendingUp, AlertTriangle, Bell } from 'lucide-react';
+import { BookOpenText, Wallet, TrendingUp, AlertTriangle, Bell, Lock } from 'lucide-react';
 import { useLedger } from '@/lib/useLedger';
 import { VoiceInput } from '@/components/VoiceInput';
 import { CustomerList } from '@/components/CustomerList';
 import { CustomerDetail } from '@/components/CustomerDetail';
+import { PinLock } from '@/components/PinLock';
 import type { ParsedTransaction } from '@/lib/parseTransaction';
 import type { CustomerWithBalance } from '@/lib/supabase';
 import { formatRupees } from '@/lib/format';
 
 function App() {
   const ledger = useLedger();
+  const [unlocked, setUnlocked] = useState(false);
   const [selected, setSelected] = useState<CustomerWithBalance | null>(null);
   const [remindCustomer, setRemindCustomer] = useState<CustomerWithBalance | null>(null);
 
@@ -45,6 +47,8 @@ function App() {
     () => (selected ? ledger.customers.find((c) => c.id === selected.id) ?? selected : null),
     [selected, ledger.customers],
   );
+
+  if (!unlocked) return <PinLock onUnlock={() => setUnlocked(true)} />;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50/60 to-gray-50">

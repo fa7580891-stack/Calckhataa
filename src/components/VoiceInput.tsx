@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, MicOff, Type, X, Send, AlertCircle, Loader2, Volume2 } from 'lucide-react';
+import { Mic, MicOff, Type, X, Send, AlertCircle, Loader2, Volume2, ReceiptText } from 'lucide-react';
 import { useSpeechRecognition } from '@/lib/useSpeechRecognition';
 import { parseTransaction, type ParsedTransaction } from '@/lib/parseTransaction';
+import { formatRupees } from '@/lib/format';
 
 type Props = {
   onSubmit: (parsed: ParsedTransaction) => Promise<{ error: string | null }>;
@@ -76,6 +77,19 @@ export function VoiceInput({ onSubmit }: Props) {
     }
   };
 
+  const removeLine = (index: number) => {
+    if (!lastParsed) return;
+    const lines = lastParsed.lines.filter((_, i) => i !== index);
+    setLastParsed({
+      ...lastParsed,
+      lines,
+      amount: lines.reduce((s, l) => s + l.price, 0),
+      note: lines.length
+        ? lines.map((l) => [l.quantity, l.item, l.price].filter((p) => p !== null).join(' ')).join('\n')
+        : null,
+    });
+  };
+
   useEffect(() => {
     if (showText) inputRef.current?.focus();
   }, [showText]);
@@ -106,23 +120,20 @@ export function VoiceInput({ onSubmit }: Props) {
       </div>
 
       {showText ? (
-        <div className="flex items-center gap-2 mb-3">
-          <input
+        <div className="flex items-stretch gap-2 mb-3">
+          <textarea
             ref={inputRef}
-            type="text"
+            rows={3}
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleTextSubmit();
-            }}
-            placeholder='e.g. "Raju 1 kg aata 100" or "Raju ne 100 diye"'
-            className="flex-1 rounded-xl border border-emerald-200 px-4 py-3 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            placeholder={'One item per line, e.g.\n10 carton glucose 24288\n7 carton isabol 35390\nor: "Raju 1 kg aata 100"'}
+            className="flex-1 rounded-xl border border-emerald-200 px-4 py-3 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-y"
           />
           <button
             type="button"
             onClick={handleTextSubmit}
             disabled={!textInput.trim()}
-            className="rounded-xl bg-emerald-600 text-white p-3 disabled:opacity-40 hover:bg-emerald-700 transition-colors"
+            className="self-stretch rounded-xl bg-emerald-600 text-white px-4 disabled:opacity-40 hover:bg-emerald-700 transition-colors"
             aria-label="Parse text"
           >
             <Send size={18} />
@@ -227,14 +238,53 @@ export function VoiceInput({ onSubmit }: Props) {
             </label>
           </div>
 
-          {lastParsed.note ? (
+          {lastParsed.lines.length > 0 ? (
+            <div className="mb-3 rounded-xl border border-emerald-100 bg-white overflow-hidden">
+              <div className="px-3 py-2 border-b border-emerald-50 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                <ReceiptText size={14} /> Items
+              </div>
+              <ul className="divide-y divide-emerald-50">
+                {lastParsed.lines.map((line, i) => (
+                  <li key={i} className="flex items-center gap-2 px-3 py-2 text-sm">
+                    <span className="flex-1 min-w-0 text-gray-900">
+                      {line.quantity !== null ? (
+                        <span className="text-gray-500">{line.quantity} × </span>
+                      ) : null}
+                      {line.item}
+                    </span>
+                    <span className="font-semibold text-gray-900 tabular-nums">
+                      {formatRupees(line.price)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeLine(i)}
+                      className="text-gray-300 hover:text-rose-500"
+                      aria-label="Remove item"
+                    >
+                      <X size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="px-3 py-2 border-t border-emerald-50 flex items-center justify-between text-sm">
+                <span className="font-medium text-gray-500">Total</span>
+                <span className="font-bold text-emerald-700 tabular-nums">
+                  {formatRupees(lastParsed.amount ?? 0)}
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          {lastParsed.lines.length === 0 && lastParsed.note ? (
             <p className="text-xs text-gray-500 mb-3">
               <span className="font-medium">Details:</span> {lastParsed.note}
             </p>
           ) : null}
-          <p className="text-xs text-gray-400 mb-3 italic">
-            Heard: “{lastParsed.raw}”
-          </p>
+          {lastParsed.lines.length === 0 ? (
+            <p className="text-xs text-gray-400 mb-3 italic">
+              Heard: “{lastParsed.raw}”
+            </p>
+          ) : null}
 
           <button
             type="button"

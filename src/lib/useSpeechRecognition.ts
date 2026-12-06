@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 interface SpeechRecognitionResultLike {
   transcript: string;
   confidence: number;
+  isFinal: boolean;
 }
 interface SpeechRecognitionResultListLike {
   length: number;
   [index: number]: SpeechRecognitionResultLike;
-  isFinal: boolean;
 }
 interface SpeechRecognitionEventLike {
   resultIndex: number;
