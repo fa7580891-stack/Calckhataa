@@ -13,7 +13,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { useSuppliers, type SupplierWithBalance, type SupplierEntryType, type SupplierTransaction } from '@/lib/useSuppliers';
-import { openSupplierReport } from '@/lib/supplierReport';
+import { shareSupplierOnWhatsApp, downloadSupplierPdf } from '@/lib/supplierReport';
 import { formatRupees, formatDate, formatTime } from '@/lib/format';
 
 type AddSupplierFn = ReturnType<typeof useSuppliers>['addSupplier'];
@@ -294,20 +294,12 @@ function SupplierProfile({
     setSheet(null);
   };
 
-  const handleReport = () => {
-    openSupplierReport(supplier, transactions);
+  const handlePdf = () => {
+    downloadSupplierPdf(supplier, transactions);
   };
 
   const shareWhatsApp = () => {
-    const line =
-      supplier.balance > 0
-        ? `You will give ${formatRupees(supplier.balance)}`
-        : supplier.balance < 0
-          ? `You will get ${formatRupees(-supplier.balance)}`
-          : 'Account settled';
-    const msg = `Ledger Report — ${supplier.name}\n${line}\nTotal taken: ${formatRupees(supplier.total_got)}\nTotal given: ${formatRupees(supplier.total_gave)}\nEntries: ${entries.length}`;
-    const digits = supplier.phone ? supplier.phone.replace(/\D/g, '') : '';
-    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, '_blank');
+    shareSupplierOnWhatsApp(supplier, transactions);
   };
 
   const handleDeleteSupplier = async () => {
@@ -330,10 +322,10 @@ function SupplierProfile({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={handleReport}
+              onClick={handlePdf}
               className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-sm font-medium hover:bg-white/25 transition-colors"
             >
-              <FileText size={15} /> Report
+              <FileText size={15} /> PDF
             </button>
             <button
               type="button"
@@ -400,10 +392,10 @@ function SupplierProfile({
               return (
                 <li key={t.id} className="px-4 py-3 flex items-start gap-3 hover:bg-blue-50/40">
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span
                         className={[
-                          'inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                          'inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold flex-shrink-0',
                           t.type === 'gave' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700',
                         ].join(' ')}
                       >
@@ -411,7 +403,9 @@ function SupplierProfile({
                       </span>
                       <span className="text-sm font-bold text-slate-900">{formatRupees(Number(t.amount))}</span>
                     </div>
-                    {t.note ? <p className="text-sm text-slate-600 mt-0.5">{t.note}</p> : null}
+                    {t.note ? (
+                      <p className="text-sm text-slate-600 mt-0.5 whitespace-pre-line break-words">{t.note}</p>
+                    ) : null}
                     <p className="text-xs text-slate-400 mt-0.5">
                       {formatDate(t.created_at)} · {formatTime(t.created_at)}
                     </p>
@@ -466,8 +460,8 @@ function SupplierProfile({
       </div>
 
       {sheet ? (
-        <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm flex items-end sm:items-center sm:justify-center" onClick={() => setSheet(null)}>
-          <div className="bg-white w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center sm:justify-center p-0 sm:p-4">
+          <div className="bg-white w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl p-5 shadow-xl max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-slate-900">
                 {sheet === 'gave' ? 'You gave money' : 'You got maal'}
@@ -488,13 +482,15 @@ function SupplierProfile({
               />
             </label>
             <label className="block mt-3">
-              <span className="text-xs text-slate-500 font-medium">Note</span>
-              <input
-                type="text"
+              <span className="text-xs text-slate-500 font-medium">
+                {sheet === 'gave' ? 'Item / Payment Description' : 'Item Description'}
+              </span>
+              <textarea
+                rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="e.g. 500 nebulizers"
-                className="mt-1 w-full rounded-xl border border-blue-200 px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder={sheet === 'gave' ? 'e.g. Cash payment' : 'e.g. 500 nebulizers'}
+                className="mt-1 w-full rounded-xl border border-blue-200 px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
               />
             </label>
             {error ? <p className="mt-3 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{error}</p> : null}
