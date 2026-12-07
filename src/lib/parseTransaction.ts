@@ -95,6 +95,15 @@ function parseLine(line: string): ParsedLine | null {
   return { quantity, item, price };
 }
 
+// Strict receipt line for display: only lines shaped like "qty item ... price".
+// Returns null for anything else (e.g. a sentence-style note like "1 kg aata")
+// so callers can fall back to plain text instead of showing a wrong price.
+export function parseReceiptLine(line: string): ParsedLine | null {
+  const numbers = findNumbers(line);
+  if (numbers.length < 2) return null;
+  return parseLine(line);
+}
+
 export function parseTransaction(input: string): ParsedTransaction {
   const raw = input.trim();
   const empty: ParsedTransaction = {

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { BookOpenText, Wallet, TrendingUp, AlertTriangle, Bell, Lock } from 'lucide-react';
+import { BookOpenText, Wallet, TrendingUp, AlertTriangle, Bell, Settings, X, Lock, ShieldCheck } from 'lucide-react';
 import { useLedger } from '@/lib/useLedger';
 import { VoiceInput } from '@/components/VoiceInput';
 import { CustomerList } from '@/components/CustomerList';
 import { CustomerDetail } from '@/components/CustomerDetail';
-import { PinLock } from '@/components/PinLock';
+import { PinLock, getStoredPin, clearStoredPin } from '@/components/PinLock';
 import type { ParsedTransaction } from '@/lib/parseTransaction';
 import type { CustomerWithBalance } from '@/lib/supabase';
 import { formatRupees } from '@/lib/format';
@@ -12,6 +12,7 @@ import { formatRupees } from '@/lib/format';
 function App() {
   const ledger = useLedger();
   const [unlocked, setUnlocked] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [selected, setSelected] = useState<CustomerWithBalance | null>(null);
   const [remindCustomer, setRemindCustomer] = useState<CustomerWithBalance | null>(null);
 
@@ -67,8 +68,80 @@ function App() {
               <Bell size={12} /> {stats.overdueCount} reminder{stats.overdueCount > 1 ? 's' : ''}
             </div>
           ) : null}
+          <button
+            type="button"
+            onClick={() => setShowSettings(true)}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-gray-500 hover:bg-emerald-50 hover:text-emerald-800 transition-colors"
+            aria-label="Settings"
+          >
+            <Settings size={20} />
+          </button>
         </div>
       </header>
+
+      {/* Settings sheet */}
+      {showSettings ? (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm flex items-end sm:items-center sm:justify-center"
+          onClick={() => setShowSettings(false)}
+        >
+          <div
+            className="bg-white w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <Settings size={20} className="text-emerald-700" /> Settings
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowSettings(false)}
+                className="text-gray-400 hover:text-gray-600"
+                aria-label="Close settings"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-emerald-100 p-4">
+              <div className="flex items-center gap-2 text-emerald-900 font-medium">
+                <Lock size={18} /> PIN lock
+              </div>
+              <p className="mt-1 text-sm text-gray-500">
+                {getStoredPin()
+                  ? 'A PIN is set on this device. The dashboard asks for it when the app opens.'
+                  : 'No PIN is set. Anyone opening the app can see the ledger.'}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUnlocked(false);
+                    setShowSettings(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 px-3 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-50"
+                >
+                  <Lock size={14} /> Lock now
+                </button>
+                {getStoredPin() ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!window.confirm('Reset PIN? The saved PIN is erased and you can set a new one next time. Ledger data is not deleted.')) return;
+                      clearStoredPin();
+                      setUnlocked(false);
+                      setShowSettings(false);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50"
+                  >
+                    <ShieldCheck size={14} /> Reset PIN
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <main className="max-w-2xl mx-auto px-4 py-5 pb-32 space-y-5">
         {/* Stat cards */}

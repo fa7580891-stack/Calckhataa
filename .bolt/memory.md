@@ -12,19 +12,23 @@
 
 ## Visual design & UX direction
 
-- Transaction history must render as a receipt-style list: each item/quantity/price on its own line, with a clear total — never a squashed paragraph.
+- Transaction history must render as a strict receipt-style list: each entry line becomes its own row — item text ("10 carton glucose") on one side, price ("24,288") aligned on the other, one line per row, never a squashed paragraph.
+- Do not use the input's placeholder text as example data anywhere in the UI.
+- Non-list free-text notes render as normal paragraphs (only list-format entries get receipt rows).
+- Header includes a Settings gear icon (lucide-react) in the top-right corner, opening a settings panel with immediate PIN lock and PIN reset.
 - Multi-line textarea for entering/pasting list-format entries (not single-line input).
 - Confirmation view supports per-row deletion with live total recalculation.
-- PIN screen: numeric keypad, create/confirm 4-digit PIN flow, "Forgot PIN?" reset option; PIN stored on device only, data untouched on reset.
+- PIN screen: numeric keypad, create/confirm 4-digit PIN flow, "Forgot PIN?" reset option; PIN stored on device only.
 
 ## Decisions, constraints & rationale
 
-- Parser rule: only sum the LAST number on each line (the price); ignore quantities/unit counts appearing before item names (qty:10/7/5 excluded; 24,288 + 35,390 + 44,000 = 1,03,678).
-- Built fresh (in React/Tailwind/Vite per `.bolt/prompt`) rather than inherited.
-- Fixed `isFinal` type declaration placement; removed a scratch file; build passes.
+- Parser rule: only sum the LAST number on each line (the price); ignore quantities/unit counts appearing before item names (24,288 + 35,390 + 44,000 = 1,03,678). Calculation logic confirmed correct — do not modify it.
+- Receipt rendering applies only to newly saved list-format entries; legacy entries saved before the fix display as plain text.
+- Settings panel lock action triggers the PIN screen immediately; PIN reset never touches ledger data.
+- Fixed `isFinal` type declaration placement; build passes.
 
 ## Open questions & assumptions
 
 - Assumed prices are always the last number per line — formats deviating from `qty unit item price` may misparse.
 - Assumed PIN reset should never touch saved ledger data.
-- Unverified: whether users need editing of saved entries or export of the ledger.
+- Unverified: whether users need editing of saved entries, export of the ledger, or migration/backfill of legacy plain-text entries into receipt rows.

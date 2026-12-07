@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { CustomerWithBalance, Transaction } from '@/lib/supabase';
+import { parseReceiptLine } from '@/lib/parseTransaction';
 import { formatRupees, formatDate, formatTime, daysSince } from '@/lib/format';
 
 type Props = {
@@ -162,11 +163,7 @@ export function CustomerDetail({
                     <p className="text-xs text-gray-500">
                       {formatDate(t.created_at)} · {formatTime(t.created_at)}
                     </p>
-                    {t.note ? (
-                      <p className="mt-1 text-sm text-gray-800 whitespace-pre-line leading-relaxed">
-                        {t.note}
-                      </p>
-                    ) : null}
+                    {t.note ? <ReceiptNote note={t.note} /> : null}
                   </div>
                   <button
                     type="button"
@@ -251,6 +248,48 @@ export function CustomerDetail({
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+// Renders a saved entry strictly line-by-line, like a receipt:
+// each "10 carton glucose 24288" line becomes one row with the item left
+// and the price right. Non-receipt notes fall back to plain text lines.
+function ReceiptNote({ note }: { note: string }) {
+  const rows = note
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => ({ line: l, parsed: parseReceiptLine(l) }));
+
+  if (!rows.some((r) => r.parsed)) {
+    return <p className="mt-1 text-sm text-gray-800 whitespace-pre-line leading-relaxed">{note}</p>;
+  }
+
+  return (
+    <div className="mt-1 rounded-lg border border-emerald-100 overflow-hidden">
+      {rows.map(({ line, parsed }, i) =>
+        parsed ? (
+          <div
+            key={i}
+            className="flex items-baseline gap-2 px-3 py-1.5 text-sm bg-white"
+          >
+            <span className="flex-1 min-w-0 text-gray-900">
+              {parsed.quantity !== null ? (
+                <span className="text-gray-500">{parsed.quantity} × </span>
+              ) : null}
+              {parsed.item}
+            </span>
+            <span className="font-semibold text-gray-900 tabular-nums text-right">
+              {formatRupees(parsed.price)}
+            </span>
+          </div>
+        ) : (
+          <div key={i} className="px-3 py-1.5 text-sm text-gray-500 bg-gray-50">
+            {line}
+          </div>
+        ),
+      )}
     </div>
   );
 }
