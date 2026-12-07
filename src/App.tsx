@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { BookOpenText, Wallet, TrendingUp, AlertTriangle, Bell, Settings, X, Lock, ShieldCheck } from 'lucide-react';
+import { BookOpenText, Wallet, TrendingUp, AlertTriangle, Bell, Settings, X, Lock, ShieldCheck, Truck, Users } from 'lucide-react';
 import { useLedger } from '@/lib/useLedger';
 import { VoiceInput } from '@/components/VoiceInput';
 import { CustomerList } from '@/components/CustomerList';
 import { CustomerDetail } from '@/components/CustomerDetail';
+import { SupplierSection } from '@/components/SupplierSection';
 import { PinLock, getStoredPin, clearStoredPin } from '@/components/PinLock';
 import type { ParsedTransaction } from '@/lib/parseTransaction';
 import type { CustomerWithBalance } from '@/lib/supabase';
@@ -13,6 +14,7 @@ function App() {
   const ledger = useLedger();
   const [unlocked, setUnlocked] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [tab, setTab] = useState<'customers' | 'suppliers'>('customers');
   const [selected, setSelected] = useState<CustomerWithBalance | null>(null);
   const [remindCustomer, setRemindCustomer] = useState<CustomerWithBalance | null>(null);
 
@@ -144,6 +146,34 @@ function App() {
       ) : null}
 
       <main className="max-w-2xl mx-auto px-4 py-5 pb-32 space-y-5">
+        {/* Section tabs */}
+        <div className="flex bg-white border border-emerald-100 rounded-2xl p-1 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setTab('customers')}
+            className={
+              tab === 'customers'
+                ? 'flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-white py-2 text-sm font-semibold shadow-sm'
+                : 'flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl text-emerald-800 py-2 text-sm font-medium hover:bg-emerald-50 transition-colors'
+            }
+          >
+            <Users size={16} /> Customers
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('suppliers')}
+            className={
+              tab === 'suppliers'
+                ? 'flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 text-white py-2 text-sm font-semibold shadow-sm'
+                : 'flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl text-blue-800 py-2 text-sm font-medium hover:bg-blue-50 transition-colors'
+            }
+          >
+            <Truck size={16} /> Suppliers
+          </button>
+        </div>
+
+        {tab === 'suppliers' ? <SupplierSection /> : (
+        <>
         {/* Stat cards */}
         <section className="grid grid-cols-3 gap-2">
           <StatCard
@@ -191,6 +221,8 @@ function App() {
         <p className="text-center text-xs text-gray-400 pt-2">
           Say things like “Raju 1 kg aata 100” or “Raju ne 100 diye” · Data is saved on this device's account.
         </p>
+        </>
+        )}
       </main>
 
       {/* Selected customer detail */}

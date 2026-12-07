@@ -15,7 +15,7 @@ export function VoiceInput({ onSubmit }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmMsg, setConfirmMsg] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const { status, interim, errorMessage, supported, start, stop } = useSpeechRecognition({
     lang: 'hi-IN',
